@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏆 2026 美加墨世界杯 · 酒吧大屏</title>
+<style>
+  :root {
+    --bg-deepest: #060e1a;
+    --bg-surface: #0b1a2e;
+    --bg-card: #0f2240;
+    --cyan: #00b4d8;
+    --cyan-glow: #00e0ff;
+    --red: #ff2d55;
+    --red-glow: #ff5577;
+    --green: #00e676;
+    --green-glow: #39ff91;
+    --amber: #ffd000;
+    --white: #f0f4ff;
+    --gray-dim: rgba(255,255,255,0.35);
+    --radius: 14px;
+  }
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; background: var(--bg-deepest); color: var(--white); font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',Arial,sans-serif; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-deepest); }
+  ::-webkit-scrollbar-thumb { background: var(--cyan); border-radius: 3px; }
+  .badge { display: inline-block; padding: 2px 14px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px; }
+  .badge-red { background: var(--red); color: #fff; }
+  .badge-green { background: var(--green); color: #000; }
+  .badge-cyan { background: var(--cyan); color: #000; }
+  .badge-amber { background: var(--amber); color: #000; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; padding: 6px 18px; gap: 6px; }
+  .header { display: flex; align-items: center; justify-content: space-between; padding: 5px 20px; background: linear-gradient(135deg, var(--bg-surface), var(--bg-card)); border: 1px solid rgba(0,180,216,0.2); border-radius: var(--radius); flex-shrink: 0; }
+  .header h1 { font-size: 2.2rem; font-weight: 900; background: linear-gradient(90deg, var(--cyan), var(--cyan-glow), var(--green-glow)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 8px var(--cyan); letter-spacing: 4px; }
+  .header .clock { font-size: 1.8rem; font-weight: 300; font-family: 'Courier New', monospace; color: var(--cyan-glow); text-shadow: 0 0 12px var(--cyan); min-width: 160px; text-align: right; }
+
+  .main { display: flex; gap: 10px; flex: 1; min-height: 0; }
+  .main > section { background: var(--bg-surface); border: 1px solid rgba(0,180,216,0.12); border-radius: var(--radius); padding: 6px 10px; display: flex; flex-direction: column; overflow: hidden; }
+  .panel-teams { flex: 0 0 30%; min-width: 0; }
+  .panel-matches { flex: 0 0 38%; min-width: 0; }
+  .panel-scores { flex: 0 0 32%; min-width: 0; }
+
+  .footer-video { flex-shrink: 0; height: 381px; background: var(--bg-surface); border: 1px solid rgba(0,180,216,0.12); border-radius: var(--radius); overflow: hidden; position: relative; cursor: pointer; }
+  .footer-video video { width: 100%; height: 100%; object-fit: cover; opacity: 0.85; transition: opacity 0.3s; }
+  .footer-video .video-overlay { position: absolute; top: 0; left: 0; right: 0; padding: 6px 14px; background: linear-gradient(to bottom, rgba(6,14,26,0.9) 0%, transparent 100%); font-size: 0.9rem; font-weight: 700; color: var(--cyan-glow); letter-spacing: 2px; pointer-events: none; z-index: 2; }
+  .footer-video .video-indicator { position: absolute; bottom: 6px; right: 12px; font-size: 0.7rem; color: rgba(255,255,255,0.4); pointer-events: none; z-index: 2; }
+
+  .panel-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 2px solid var(--cyan); margin-bottom: 4px; flex-shrink: 0; }
+  .panel-header h2 { font-size: 1.1rem; font-weight: 800; letter-spacing: 2px; }
+  .panel-header h2 .icon { margin-right: 8px; }
+
+  .teams-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; overflow-y: auto; flex: 1; padding-right: 4px; }
+  .team-item { font-size: 1.15rem; font-weight: 600; padding: 2px 0; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .team-item .flag { font-size: 1.4rem; line-height: 1; width: 28px; text-align: center; }
+  .team-item .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot-a { background: var(--cyan); }
+  .dot-b { background: var(--red); }
+  .dot-c { background: var(--green); }
+  .dot-d { background: var(--amber); }
+  .dot-e { background: #a78bfa; }
+  .dot-f { background: #fb923c; }
+  .dot-g { background: #f472b6; }
+  .dot-h { background: #34d399; }
+  .dot-i { background: #f97316; }
+  .dot-j { background: #06b6d4; }
+  .dot-k { background: #ec4899; }
+  .dot-l { background: #84cc16; }
+
+  .match-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 5px; padding-right: 4px; }
+  .match-card { display: flex; align-items: center; background: var(--bg-card); border-radius: 8px; padding: 5px 10px; gap: 6px; border-left: 3px solid var(--cyan); transition: transform 0.15s; }
+  .match-card:hover { transform: translateX(3px); }
+  .match-card .time { font-size: 0.9rem; font-weight: 700; color: var(--cyan-glow); min-width: 50px; text-align: center; }
+  .match-card .teams { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 1.2rem; font-weight: 600; }
+  .match-card .round { font-size: 0.7rem; color: var(--gray-dim); padding: 1px 8px; border-radius: 10px; background: rgba(255,255,255,0.06); white-space: nowrap; }
+  .match-card.live { border-left-color: var(--red); box-shadow: 0 0 12px rgba(255,45,85,0.25); }
+  .match-card.live .glow-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px var(--red); animation: pulse-dot 1.2s ease-in-out infinite; flex-shrink: 0; }
+  @keyframes pulse-dot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.3); } }
+
+  .score-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+  .score-card { display: flex; align-items: center; background: var(--bg-card); border-radius: 10px; padding: 8px 12px; gap: 8px; border: 1px solid rgba(0,180,216,0.10); transition: all 0.2s; }
+  .score-card.live-score { border-color: var(--red); background: linear-gradient(135deg, var(--bg-card), rgba(255,45,85,0.08)); }
+  .score-card .s-team { flex: 1; font-size: 1.3rem; font-weight: 700; white-space: nowrap; }
+  .score-card .s-team.left { text-align: right; }
+  .score-card .s-team.right { text-align: left; }
+  .score-card .s-score { font-size: 2.2rem; font-weight: 900; min-width: 70px; text-align: center; font-family: 'Courier New', monospace; color: var(--white); padding: 0 6px; }
+  .score-card .s-score.highlight { color: var(--amber); text-shadow: 0 0 20px var(--amber), 0 0 40px rgba(255,208,0,0.3); }
+  .score-card .s-status { font-size: 0.7rem; color: var(--gray-dim); text-align: center; min-width: 40px; }
+  .score-card .s-status.live-badge { color: var(--red); font-weight: 800; animation: pulse-dot 1.2s ease-in-out infinite; }
+
+  @media (max-width: 1024px) {
+    .app { padding: 8px 10px; gap: 6px; }
+    .header h1 { font-size: 1.6rem; }
+    .header .clock { font-size: 1.3rem; min-width: 120px; }
+    .panel-teams { flex: 0 0 28%; }
+    .panel-matches { flex: 0 0 40%; }
+    .panel-scores { flex: 0 0 32%; }
+    .team-item { font-size: 1rem; }
+    .match-card .teams { font-size: 1rem; }
+    .score-card .s-score { font-size: 1.8rem; min-width: 56px; }
+    .score-card .s-team { font-size: 1.1rem; }
+    .footer-video { height: 90px; }
+  }
+  @media (max-width: 768px) {
+    .app { padding: 6px; gap: 4px; }
+    .header h1 { font-size: 1.2rem; letter-spacing: 2px; }
+    .header .clock { font-size: 1rem; min-width: 90px; }
+    .main { flex-direction: column; gap: 6px; }
+    .panel-teams, .panel-matches, .panel-scores { flex: 1; }
+    .teams-grid { grid-template-columns: 1fr 1fr 1fr; }
+    .team-item { font-size: 0.9rem; }
+    .match-card .teams { font-size: 0.95rem; }
+    .score-card .s-score { font-size: 1.5rem; min-width: 48px; }
+    .score-card .s-team { font-size: 1rem; }
+    .footer-video { height: 70px; }
+  }
+  @media (min-width: 1600px) { html { font-size: 18px; } }
+  @media (min-width: 2000px) { html { font-size: 22px; } }
+
+  .qr-badge { font-size: 1.3rem; cursor: pointer; padding: 4px 10px; border-radius: 8px; background: rgba(0,180,216,0.15); transition: all 0.2s; }
+  .qr-badge:hover { background: rgba(0,180,216,0.35); transform: scale(1.1); }
+  .qr-overlay { position: fixed; inset: 0; background: rgba(6,14,26,0.9); z-index: 1000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+  .qr-overlay.active { display: flex; }
+  .qr-box { background: #0b1a2e; border: 1px solid rgba(0,180,216,0.3); border-radius: 20px; padding: 30px 40px; text-align: center; position: relative; box-shadow: 0 0 60px rgba(0,180,216,0.2); }
+  .qr-close { position: absolute; top: 10px; right: 16px; font-size: 1.5rem; cursor: pointer; color: var(--gray-dim); }
+  .qr-close:hover { color: var(--white); }
+  .qr-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 20px; color: var(--cyan-glow); }
+  .qr-img { width: 250px; height: 250px; border-radius: 12px; border: 2px solid var(--cyan); }
+  .qr-url { margin-top: 14px; font-size: 0.75rem; color: var(--gray-dim); word-break: break-all; }
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <h1>🏆 2026 美加墨世界杯 · 酒吧大屏</h1>
+    <div class="clock" id="clockBox">--:--:--</div>
+  </header>
+  <div class="main">
+    <section class="panel-teams">
+      <div class="panel-header"><h2><span class="icon">⚽</span>参赛球队</h2><span class="badge badge-cyan" id="teamCount">0</span></div>
+      <div class="teams-grid" id="teamsGrid"></div>
+    </section>
+    <section class="panel-matches">
+      <div class="panel-header"><h2><span class="icon">📅</span>赛程</h2><span class="badge badge-amber" id="matchCount">0</span></div>
+      <div class="match-list" id="matchList"></div>
+    </section>
+    <section class="panel-scores">
+      <div class="panel-header"><h2><span class="icon">🔥</span>实时比分</h2><span class="badge badge-red" id="liveCount">0 场直播</span></div>
+      <div class="score-list" id="scoreList"></div>
+    </section>
+  </div>
+  <div class="footer-video">
+    <div class="video-overlay">▶ 精彩集锦 · 点击切换 · 自动轮播</div>
+    <span class="video-indicator" id="videoIndicator">1 / 3</span>
+    <video id="highlightsVideo" autoplay muted loop playsinline poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='120'%3E%3Crect fill='%23060e1a' width='400' height='120'/%3E%3Ctext x='50%25' y='55%25' fill='%2300b4d8' font-size='16' text-anchor='middle' font-family='sans-serif'%3E加载集锦视频中…%3C/text%3E%3C/svg%3E" src="">您的浏览器不支持视频播放。</video>
+  </div>
+</div>
+<script>
+const TEAMS = [
+  // ===== A组 =====
+  { name: '墨西哥', flag: '🇲🇽', group: 'A' },
+  { name: '加拿大', flag: '🇨🇦', group: 'A' },
+  { name: '新西兰', flag: '🇳🇿', group: 'A' },
+  { name: '安哥拉', flag: '🇦🇴', group: 'A' },
+  // ===== B组 =====
+  { name: '阿根廷', flag: '🇦🇷', group: 'B' },
+  { name: '韩国', flag: '🇰🇷', group: 'B' },
+  { name: '尼日利亚', flag: '🇳🇬', group: 'B' },
+  { name: '阿联酋', flag: '🇦🇪', group: 'B' },
+  // ===== C组 =====
+  { name: '法国', flag: '🇫🇷', group: 'C' },
+  { name: '牙买加', flag: '🇯🇲', group: 'C' },
+  { name: '伊朗', flag: '🇮🇷', group: 'C' },
+  { name: '伊拉克', flag: '🇮🇶', group: 'C' },
+  // ===== D组 =====
+  { name: '巴西', flag: '🇧🇷', group: 'D' },
+  { name: '瑞士', flag: '🇨🇭', group: 'D' },
+  { name: '乌兹别克斯坦', flag: '🇺🇿', group: 'D' },
+  { name: '南非', flag: '🇿🇦', group: 'D' },
+  // ===== E组 =====
+  { name: '英格兰', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', group: 'E' },
+  { name: '塞内加尔', flag: '🇸🇳', group: 'E' },
+  { name: '厄瓜多尔', flag: '🇪🇨', group: 'E' },
+  { name: '约旦', flag: '🇯🇴', group: 'E' },
+  // ===== F组 =====
+  { name: '西班牙', flag: '🇪🇸', group: 'F' },
+  { name: '巴拉圭', flag: '🇵🇾', group: 'F' },
+  { name: '摩洛哥', flag: '🇲🇦', group: 'F' },
+  { name: '沙特阿拉伯', flag: '🇸🇦', group: 'F' },
+  // ===== G组 =====
+  { name: '德国', flag: '🇩🇪', group: 'G' },
+  { name: '美国', flag: '🇺🇸', group: 'G' },
+  { name: '喀麦隆', flag: '🇨🇲', group: 'G' },
+  { name: '巴拿马', flag: '🇵🇦', group: 'G' },
+  // ===== H组 =====
+  { name: '意大利', flag: '🇮🇹', group: 'H' },
+  { name: '日本', flag: '🇯🇵', group: 'H' },
+  { name: '突尼斯', flag: '🇹🇳', group: 'H' },
+  { name: '科特迪瓦', flag: '🇨🇮', group: 'H' },
+  // ===== I组 =====
+  { name: '荷兰', flag: '🇳🇱', group: 'I' },
+  { name: '哥伦比亚', flag: '🇨🇴', group: 'I' },
+  { name: '阿尔及利亚', flag: '🇩🇿', group: 'I' },
+  { name: '卡塔尔', flag: '🇶🇦', group: 'I' },
+  // ===== J组 =====
+  { name: '葡萄牙', flag: '🇵🇹', group: 'J' },
+  { name: '塞尔维亚', flag: '🇷🇸', group: 'J' },
+  { name: '加纳', flag: '🇬🇭', group: 'J' },
+  { name: '玻利维亚', flag: '🇧🇴', group: 'J' },
+  // ===== K组 =====
+  { name: '比利时', flag: '🇧🇪', group: 'K' },
+  { name: '乌拉圭', flag: '🇺🇾', group: 'K' },
+  { name: '澳大利亚', flag: '🇦🇺', group: 'K' },
+  { name: '印尼', flag: '🇮🇩', group: 'K' },
+  // ===== L组 =====
+  { name: '克罗地亚', flag: '🇭🇷', group: 'L' },
+  { name: '丹麦', flag: '🇩🇰', group: 'L' },
+  { name: '哥斯达黎加', flag: '🇨🇷', group: 'L' },
+  { name: '刚果金', flag: '🇨🇩', group: 'L' },
+];
+
+const MATCHES = [
+  // ===== 小组赛第1轮 =====
+{ time: "06-12 18:00", home: "墨西哥", away: "加拿大", score: { home: 0, away: 0 }, status: "scheduled", round: "A组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-12 21:00", home: "新西兰", away: "安哥拉", score: { home: 0, away: 0 }, status: "scheduled", round: "A组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-12 00:00", home: "阿根廷", away: "韩国", score: { home: 0, away: 0 }, status: "scheduled", round: "B组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-12 03:00", home: "尼日利亚", away: "阿联酋", score: { home: 0, away: 0 }, status: "scheduled", round: "B组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-13 18:00", home: "法国", away: "牙买加", score: { home: 0, away: 0 }, status: "scheduled", round: "C组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-13 21:00", home: "伊朗", away: "伊拉克", score: { home: 0, away: 0 }, status: "scheduled", round: "C组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-13 00:00", home: "巴西", away: "瑞士", score: { home: 0, away: 0 }, status: "scheduled", round: "D组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-13 03:00", home: "乌兹别克斯坦", away: "南非", score: { home: 0, away: 0 }, status: "scheduled", round: "D组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-14 18:00", home: "英格兰", away: "塞内加尔", score: { home: 0, away: 0 }, status: "scheduled", round: "E组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-14 21:00", home: "厄瓜多尔", away: "约旦", score: { home: 0, away: 0 }, status: "scheduled", round: "E组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-14 00:00", home: "西班牙", away: "巴拉圭", score: { home: 0, away: 0 }, status: "scheduled", round: "F组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-14 03:00", home: "摩洛哥", away: "沙特", score: { home: 0, away: 0 }, status: "scheduled", round: "F组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-15 18:00", home: "德国", away: "美国", score: { home: 0, away: 0 }, status: "scheduled", round: "G组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-15 21:00", home: "喀麦隆", away: "巴拿马", score: { home: 0, away: 0 }, status: "scheduled", round: "G组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-15 00:00", home: "意大利", away: "日本", score: { home: 0, away: 0 }, status: "scheduled", round: "H组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-15 03:00", home: "突尼斯", away: "科特迪瓦", score: { home: 0, away: 0 }, status: "scheduled", round: "H组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-16 18:00", home: "荷兰", away: "哥伦比亚", score: { home: 0, away: 0 }, status: "scheduled", round: "I组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-16 21:00", home: "阿尔及利亚", away: "卡塔尔", score: { home: 0, away: 0 }, status: "scheduled", round: "I组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-16 00:00", home: "葡萄牙", away: "塞尔维亚", score: { home: 0, away: 0 }, status: "scheduled", round: "J组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-16 03:00", home: "加纳", away: "玻利维亚", score: { home: 0, away: 0 }, status: "scheduled", round: "J组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-17 18:00", home: "比利时", away: "乌拉圭", score: { home: 0, away: 0 }, status: "scheduled", round: "K组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-17 21:00", home: "澳大利亚", away: "印尼", score: { home: 0, away: 0 }, status: "scheduled", round: "K组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-17 00:00", home: "克罗地亚", away: "丹麦", score: { home: 0, away: 0 }, status: "scheduled", round: "L组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-17 03:00", home: "哥斯达黎加", away: "刚果金", score: { home: 0, away: 0 }, status: "scheduled", round: "L组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  // ===== 小组赛第2轮 =====
+  { time: "06-18 18:00", home: "墨西哥", away: "新西兰", score: null, status: "scheduled", round: "A组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-18 21:00", home: "加拿大", away: "安哥拉", score: null, status: "scheduled", round: "A组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-18 00:00", home: "阿根廷", away: "尼日利亚", score: null, status: "scheduled", round: "B组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-18 03:00", home: "韩国", away: "阿联酋", score: null, status: "scheduled", round: "B组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-19 18:00", home: "法国", away: "伊朗", score: null, status: "scheduled", round: "C组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-19 21:00", home: "牙买加", away: "伊拉克", score: null, status: "scheduled", round: "C组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-19 00:00", home: "巴西", away: "乌兹别克斯坦", score: null, status: "scheduled", round: "D组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-19 03:00", home: "瑞士", away: "南非", score: null, status: "scheduled", round: "D组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-20 18:00", home: "英格兰", away: "厄瓜多尔", score: null, status: "scheduled", round: "E组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-20 21:00", home: "塞内加尔", away: "约旦", score: null, status: "scheduled", round: "E组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-20 00:00", home: "西班牙", away: "摩洛哥", score: null, status: "scheduled", round: "F组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-20 03:00", home: "巴拉圭", away: "沙特", score: null, status: "scheduled", round: "F组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-21 18:00", home: "德国", away: "喀麦隆", score: null, status: "scheduled", round: "G组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-21 21:00", home: "美国", away: "巴拿马", score: null, status: "scheduled", round: "G组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-21 00:00", home: "意大利", away: "突尼斯", score: null, status: "scheduled", round: "H组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-21 03:00", home: "日本", away: "科特迪瓦", score: null, status: "scheduled", round: "H组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-22 18:00", home: "荷兰", away: "阿尔及利亚", score: null, status: "scheduled", round: "I组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-22 21:00", home: "哥伦比亚", away: "卡塔尔", score: null, status: "scheduled", round: "I组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-22 00:00", home: "葡萄牙", away: "加纳", score: null, status: "scheduled", round: "J组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-22 03:00", home: "塞尔维亚", away: "玻利维亚", score: null, status: "scheduled", round: "J组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-23 18:00", home: "比利时", away: "澳大利亚", score: null, status: "scheduled", round: "K组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-23 21:00", home: "乌拉圭", away: "印尼", score: null, status: "scheduled", round: "K组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-23 00:00", home: "克罗地亚", away: "哥斯达黎加", score: null, status: "scheduled", round: "L组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-23 03:00", home: "丹麦", away: "刚果金", score: null, status: "scheduled", round: "L组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  // ===== 小组赛第3轮 =====
+  { time: "06-24 18:00", home: "墨西哥", away: "安哥拉", score: null, status: "scheduled", round: "A组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-24 18:00", home: "加拿大", away: "新西兰", score: null, status: "scheduled", round: "A组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-24 00:00", home: "阿根廷", away: "阿联酋", score: null, status: "scheduled", round: "B组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-24 00:00", home: "韩国", away: "尼日利亚", score: null, status: "scheduled", round: "B组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-24 21:00", home: "法国", away: "伊拉克", score: null, status: "scheduled", round: "C组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-24 21:00", home: "牙买加", away: "伊朗", score: null, status: "scheduled", round: "C组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-25 03:00", home: "巴西", away: "南非", score: null, status: "scheduled", round: "D组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-25 03:00", home: "瑞士", away: "乌兹别克斯坦", score: null, status: "scheduled", round: "D组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-25 18:00", home: "英格兰", away: "约旦", score: null, status: "scheduled", round: "E组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-25 18:00", home: "塞内加尔", away: "厄瓜多尔", score: null, status: "scheduled", round: "E组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-25 00:00", home: "西班牙", away: "沙特", score: null, status: "scheduled", round: "F组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-25 00:00", home: "巴拉圭", away: "摩洛哥", score: null, status: "scheduled", round: "F组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-26 18:00", home: "德国", away: "巴拿马", score: null, status: "scheduled", round: "G组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-26 18:00", home: "美国", away: "喀麦隆", score: null, status: "scheduled", round: "G组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-26 00:00", home: "意大利", away: "科特迪瓦", score: null, status: "scheduled", round: "H组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-26 00:00", home: "日本", away: "突尼斯", score: null, status: "scheduled", round: "H组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-26 21:00", home: "荷兰", away: "卡塔尔", score: null, status: "scheduled", round: "I组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-26 21:00", home: "哥伦比亚", away: "阿尔及利亚", score: null, status: "scheduled", round: "I组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-27 03:00", home: "葡萄牙", away: "玻利维亚", score: null, status: "scheduled", round: "J组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-27 03:00", home: "塞尔维亚", away: "加纳", score: null, status: "scheduled", round: "J组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-27 18:00", home: "比利时", away: "印尼", score: null, status: "scheduled", round: "K组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-27 18:00", home: "乌拉圭", away: "澳大利亚", score: null, status: "scheduled", round: "K组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-27 00:00", home: "克罗地亚", away: "刚果金", score: null, status: "scheduled", round: "L组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-27 00:00", home: "丹麦", away: "哥斯达黎加", score: null, status: "scheduled", round: "L组", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  // ===== 淘汰赛 =====
+  { time: "06-28 18:00", home: "A1", away: "C2", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-28 21:00", home: "B1", away: "D2", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-28 00:00", home: "E1", away: "G2", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-28 03:00", home: "F1", away: "H2", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-29 18:00", home: "I1", away: "K2", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-29 21:00", home: "J1", away: "L2", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-29 00:00", home: "A2", away: "C1", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-29 03:00", home: "B2", away: "D1", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-30 18:00", home: "E2", away: "G1", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-30 21:00", home: "F2", away: "H1", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-30 00:00", home: "I2", away: "K1", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "06-30 03:00", home: "J2", away: "L1", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-01 18:00", home: "A3", away: "B3", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-01 21:00", home: "C3", away: "D3", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-01 00:00", home: "E3", away: "F3", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-01 03:00", home: "G3", away: "H3", score: null, status: "scheduled", round: "1/16决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-04 18:00", home: "W49", away: "W50", score: null, status: "scheduled", round: "1/8决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-04 21:00", home: "W51", away: "W52", score: null, status: "scheduled", round: "1/8决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-04 00:00", home: "W53", away: "W54", score: null, status: "scheduled", round: "1/8决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-04 03:00", home: "W55", away: "W56", score: null, status: "scheduled", round: "1/8决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-05 18:00", home: "W57", away: "W58", score: null, status: "scheduled", round: "1/8决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-05 21:00", home: "W59", away: "W60", score: null, status: "scheduled", round: "1/8决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-05 00:00", home: "W61", away: "W62", score: null, status: "scheduled", round: "1/8决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-05 03:00", home: "W63", away: "W64", score: null, status: "scheduled", round: "1/8决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-08 18:00", home: "W65", away: "W66", score: null, status: "scheduled", round: "1/4决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-08 21:00", home: "W67", away: "W68", score: null, status: "scheduled", round: "1/4决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-08 00:00", home: "W69", away: "W70", score: null, status: "scheduled", round: "1/4决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-08 03:00", home: "W71", away: "W72", score: null, status: "scheduled", round: "1/4决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-12 00:00", home: "W73", away: "W74", score: null, status: "scheduled", round: "半决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-13 00:00", home: "W75", away: "W76", score: null, status: "scheduled", round: "半决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-16 18:00", home: "L77", away: "L78", score: null, status: "scheduled", round: "季军赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+  { time: "07-19 23:00", home: "W77", away: "W78", score: null, status: "scheduled", round: "决赛", link: "https://jrkantv-douyin.com/zuqiu/i5m-shijiebei" },
+];
+
+
+// ================================================================
+// 精彩集锦视频源配置
+// 方案A（当前）：多视频自动轮播 —— 直连 Pexels 免费视频
+// 方案B：下载到本地后改为本地路径 'videos/xxx.mp4'
+// ================================================================
+const HIGHLIGHTS_PLAYLIST = [
+  'videos/2026赛季25佳进球.mp4',
+  'videos/世界杯揭幕战集锦.mp4',
+];
+
+// ================================================================
+// 渲染引擎
+// ================================================================
+function getFlag(n) { const t = TEAMS.find(x => x.name === n); return t ? t.flag : '🏳️'; }
+function groupDot(g) { return 'dot-' + (g||'a').toLowerCase(); }
+function renderTeams() {
+  const g = document.getElementById('teamsGrid');
+  g.innerHTML = TEAMS.map(t => `<div class="team-item"><span class="dot ${groupDot(t.group)}"></span><span class="flag">${t.flag}</span>${t.name}</div>`).join('');
+  document.getElementById('teamCount').textContent = TEAMS.length + ' 队';
+}
+function renderMatches() {
+  const l = document.getElementById('matchList');
+  l.innerHTML = MATCHES.map(m => {
+    const live = m.status === 'live';
+    const sc = m.score ? `<span style="color:var(--amber);font-weight:800;min-width:40px;text-align:center;">${m.score.home}:${m.score.away}</span>` : `<span style="color:var(--gray-dim);min-width:40px;text-align:center;">vs</span>`;
+    const linkUrl = m.link || '#';
+    const clickable = linkUrl !== '#' ? ` onclick="window.open('${linkUrl}','_blank')" style="cursor:pointer;"` : '';
+    return `<div class="match-card${live?' live':''}"${clickable}><span class="time">${m.time}</span><div class="teams"><span>${getFlag(m.home)} ${m.home}</span>${sc}<span>${getFlag(m.away)} ${m.away}</span></div><span class="round">${m.round}</span>${live?'<span class="glow-dot"></span>':''}</div>`;
+  }).join('');
+  document.getElementById('matchCount').textContent = MATCHES.length + ' 场';
+}
+function renderScores() {
+  const l = document.getElementById('scoreList');
+  const sorted = [...MATCHES].sort((a,b) => ({live:0,finished:1,scheduled:2}[a.status]||3) - ({live:0,finished:1,scheduled:2}[b.status]||3) || a.time.localeCompare(b.time));
+  l.innerHTML = sorted.map(m => {
+    if (m.status === 'scheduled' && !m.score) return '';
+    const live = m.status === 'live';
+    const h = m.score ? m.score.home : '-', a = m.score ? m.score.away : '-';
+    const hl = m.score && (m.score.home>=2||m.score.away>=2||Math.abs(m.score.home-m.score.away)<=1);
+    const status = live ? '<span class="s-status live-badge">● 直播中</span>' : m.status==='finished' ? '<span class="s-status">终场</span>' : '<span class="s-status">待赛</span>';
+    const linkUrl = m.link || '#';
+    const clickable = linkUrl !== '#' ? ` onclick="window.open('${linkUrl}','_blank')" style="cursor:pointer;"` : '';
+    return `<div class="score-card${live?' live-score':''}"${clickable}><span class="s-team left">${getFlag(m.home)} ${m.home}</span><span class="s-score${hl?' highlight':''}">${h} : ${a}</span><span class="s-team right">${getFlag(m.away)} ${m.away}</span>${status}</div>`;
+  }).filter(Boolean).join('');
+  document.getElementById('liveCount').textContent = MATCHES.filter(m=>m.status==='live').length + ' 场直播';
+}
+
+// ----- 视频轮播 -----
+let _playlistIdx = 0;
+
+function initVideo() {
+  const video = document.getElementById('highlightsVideo');
+  if (HIGHLIGHTS_PLAYLIST.length === 0) return;
+  video.loop = false; // 关掉默认循环，用手动轮播
+  _playlistIdx = 0;
+  video.src = HIGHLIGHTS_PLAYLIST[0];
+  updateVideoIndicator();
+  video.addEventListener('ended', nextVideo);
+  video.addEventListener('click', nextVideo);
+}
+
+function nextVideo() {
+  const video = document.getElementById('highlightsVideo');
+  if (HIGHLIGHTS_PLAYLIST.length === 0) return;
+  _playlistIdx = (_playlistIdx + 1) % HIGHLIGHTS_PLAYLIST.length;
+  video.style.opacity = '0.2';
+  setTimeout(() => {
+    video.src = HIGHLIGHTS_PLAYLIST[_playlistIdx];
+    video.play().catch(() => {});
+    video.style.opacity = '0.85';
+    updateVideoIndicator();
+  }, 250);
+}
+
+function updateVideoIndicator() {
+  const el = document.getElementById('videoIndicator');
+  if (el) el.textContent = `${_playlistIdx + 1} / ${HIGHLIGHTS_PLAYLIST.length}`;
+}
+
+// ----- 时钟 -----
+function updateClock() { document.getElementById('clockBox').textContent = new Date().toLocaleTimeString('zh-CN',{hour12:false}); }
+
+// ----- 全部初始化 -----
+function init() { renderTeams(); renderMatches(); renderScores(); initVideo(); updateClock(); setInterval(updateClock,1000); }
+document.addEventListener('DOMContentLoaded', init);
+
+// ----- 直播比分模拟 -----
+function randomizeLiveScores() {
+  MATCHES.filter(m=>m.status==='live').forEach(m => {
+    if (!m.score) m.score = {home:0,away:0};
+    if (Math.random()<0.10) m.score.home+=1;
+    if (Math.random()<0.08) m.score.away+=1;
+  });
+  renderScores(); renderMatches();
+}
+setInterval(randomizeLiveScores, 30000);
+
+// ----- F12 调试助手 -----
+window.addMatch = function(o) { MATCHES.push(o); renderMatches(); renderScores(); };
+window.setLive = function(n) { const m=MATCHES.find(x=>x.home===n||x.away===n); if(m){m.status='live';m.score=m.score||{home:0,away:0};renderMatches();renderScores();} };
+window.setScore = function(h,a,hs,as) { const m=MATCHES.find(x=>x.home===h&&x.away===a); if(m){m.score={home:hs,away:as};renderMatches();renderScores();} };
+window.changeVideo = function(u) { HIGHLIGHTS_PLAYLIST.length=0; HIGHLIGHTS_PLAYLIST.push(u); _playlistIdx=-1; nextVideo(); };
+window.setPlaylist = function(arr) { HIGHLIGHTS_PLAYLIST.length=0; arr.forEach(v=>HIGHLIGHTS_PLAYLIST.push(v)); _playlistIdx=-1; nextVideo(); };
+</script>
+<div class="qr-overlay" id="qrOverlay" onclick="hideQR()">
+  <div class="qr-box" onclick="event.stopPropagation()">
+    <div class="qr-close" onclick="hideQR()">✕</div>
+    <div class="qr-title">📱 手机扫码查看</div>
+    <img src="data:image/png;base64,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gDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgLKVq7X3DBkbPXJv9nHI+uSQ55y3cT90yFd372kMec75G8xzpgeAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgLKVq7X3hg6HDKQOWcy89zSGPOd7M6b3bnDI4G9+Lvae/A3ek/9Z3eNMDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZW/Pj8+fvgaGMjb6svy85pBvY+N+6MaZ6SP5G9zImR4AypQeAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMreHwvdW0XM2zj7aPP0e57GES9lu43rwEO+542c6QGgTOkBoEzpAaBM6QGgTOkBoEzpAaBM6QGgTOkBoEzpAaBM6QGgTOkBoEzpAaBM6QGgTOkBoGzlau2R/BxhfsP33rzmkEd37xO995fzm6dDrvmeITc45Af7Vf82nOkBoEzpAaBM6QGgTOkBoEzpAaBM6QGgTOkBoEzpAaBM6QGgTOkBoEzpAaBM6QGgTOkBoEzpAaCsv1p7JD9jyvYF2CGGfKJDxkaHDCtv/JDuXfOQPdwhnOkBoEzpAaBM6QGgTOkBoEzpAaBM6QGgTOkBoEzpAaBM6QGgTOkBoEzpAaBM6QGgTOkBoEzpAaDMai0/MPs4ZPN047zmPUOGO4cswOZ/KUNe95Ehr3sjZ3oAKFN6AChTegAoU3oAKFN6AChTegAoU3oAKFN6AChTegAoU3oAKFN6AChTegAoU3oAKFN6ACizWsufMWRe895l3FvMHLLTunESdMgQ7T1DnnPec8brvseZHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgDKlB4AyqzW/q7twnvuDaRu3Gkd8iFtHKK9Jz+sfGTIL+VI/hO9x5keAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgDK3p4fn49tbBe+bMhi5sZ5zSGbp/cMWSY9svGlbPwNDpH/6u5xpgeAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgDKlB4AypQeAMqUHgLKVq7UAwD/kTA8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAGVKDwBlSg8AZUoPAI+w/wJNLIaJ7UcgwQAAAABJRU5ErkJggg==" alt="QR Code" class="qr-img">
+    <div class="qr-url">扫码即可查看（无需同一WiFi）</div>
+  </div>
+</div>
+<script>
+function showQR() { document.getElementById('qrOverlay').classList.add('active'); }
+function hideQR() { document.getElementById('qrOverlay').classList.remove('active'); }
+</script>
+</body>
+</html>
